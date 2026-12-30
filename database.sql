@@ -9,8 +9,11 @@ create table if not exists public.sigils (
   sleutel uuid not null unique,
   gemaakt timestamptz not null default now()
 );
+-- Hoe vaak de maker hem vanaf de telefoon laat opgloeien
+alter table public.sigils add column if not exists gloei int not null default 0;
+alter table public.sigils add column if not exists gloei_op timestamptz;
 create table if not exists public.beheer (code text not null);
--- Dicht voor iedereen: de site komt er alleen bij via de vier functies hieronder.
+-- Dicht voor iedereen: de site komt er alleen bij via de functies hieronder.
 alter table public.sigils enable row level security;
 alter table public.beheer enable row level security;
 revoke all on public.sigils, public.beheer from public, anon, authenticated;
@@ -35,7 +38,7 @@ end $$;
 
 create or replace function public.sigil_lijst()
 returns json language sql stable security definer set search_path = '' as $$
-  select coalesce(json_agg(json_build_object('id', id, 'naam', naam, 'soort', soort) order by id), '[]'::json) from public.sigils
+  select coalesce(json_agg(json_build_object('id', id, 'naam', naam, 'soort', soort, 'g', gloei) order by id), '[]'::json) from public.sigils
 $$;
 
 create or replace function public.sigil_beeld(p_id bigint)
@@ -55,6 +58,14 @@ begin
   return false;
 end $$;
 
-revoke execute on function public.sigil_stuur(text, text, text, uuid), public.sigil_lijst(), public.sigil_beeld(bigint), public.sigil_weg(bigint, text) from public;
-grant execute on function public.sigil_stuur(text, text, text, uuid), public.sigil_lijst(), public.sigil_beeld(bigint), public.sigil_weg(bigint, text) to anon, authenticated;
+create or replace function public.sigil_gloei(p_sleutel uuid)
+returns boolean language plpgsql volatile security definer set search_path = '' as $$
+begin
+  update public.sigils set gloei = gloei + 1, gloei_op = now()
+    where sleutel = p_sleutel and (gloei_op is null or gloei_op < now() - interval '4 seconds');
+  return found;
+end $$;
+
+revoke execute on function public.sigil_stuur(text, text, text, uuid), public.sigil_lijst(), public.sigil_beeld(bigint), public.sigil_weg(bigint, text), public.sigil_gloei(uuid) from public;
+grant execute on function public.sigil_stuur(text, text, text, uuid), public.sigil_lijst(), public.sigil_beeld(bigint), public.sigil_weg(bigint, text), public.sigil_gloei(uuid) to anon, authenticated;
 notify pgrst, 'reload schema';

@@ -1,10 +1,10 @@
 // Alle geluid wordt ter plekke gemaakt: een lage dreun, gefluister dat aanzwelt en dan een klok.
 const Geluid = (() => {
-  let c = null, uit = null, galm = null, aan = true;
+  let c = null, uit = null, galm = null, aan = true, vol = 1;
   const TOON = [0, 1, 3, 5, 7, 8, 10];
   function bouw(ctx) {
     c = ctx; const pers = c.createDynamicsCompressor(); pers.threshold.value = -14; pers.ratio.value = 6;
-    uit = c.createGain(); uit.gain.value = 0.62; uit.connect(pers); pers.connect(c.destination);
+    uit = c.createGain(); uit.gain.value = 0.6 * vol; uit.connect(pers); pers.connect(c.destination);
     const n = c.sampleRate * 4.5, ir = c.createBuffer(2, n, c.sampleRate);
     for (let k = 0; k < 2; k++) { const b = ir.getChannelData(k); for (let i = 0; i < n; i++) b[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
     galm = c.createConvolver(); galm.buffer = ir; const g = c.createGain(); g.gain.value = 0.55; galm.connect(g); g.connect(uit);
@@ -42,5 +42,10 @@ const Geluid = (() => {
       o.connect(g); g.connect(uit); g.connect(galm); o.start(k); o.stop(k + d + 0.1);
     }
   }
-  return { start, bouw, verschijn, get aan() { return aan; }, set aan(v) { aan = v; } };
+  // korte, hoge toon als iemand een sigil laat opgloeien
+  function gloei(nr = 0) {
+    if (!c || !aan) return; const t = c.currentTime + 0.02, f = 392 * Math.pow(2, TOON[Math.abs(nr) % 7] / 12);
+    for (const [m, v, d, s] of [[1, 0.12, 2.6, 0], [1.5, 0.08, 2.2, 0.16], [2.01, 0.07, 1.8, 0.34]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f * m * 0.985, t + s); o.frequency.linearRampToValueAtTime(f * m, t + s + 0.3); g.gain.setValueAtTime(0.0001, t + s); g.gain.exponentialRampToValueAtTime(v, t + s + 0.09); g.gain.exponentialRampToValueAtTime(0.0001, t + s + d); o.connect(g); g.connect(uit); g.connect(galm); o.start(t + s); o.stop(t + s + d + 0.1); }
+  }
+  return { gloei, get volume() { return vol; }, set volume(v) { vol = v; if (uit) uit.gain.setTargetAtTime(0.6 * v, c.currentTime, 0.05); }, start, bouw, verschijn, get aan() { return aan; }, set aan(v) { aan = v; } };
 })();

@@ -1,21 +1,15 @@
 const $ = (id) => document.getElementById(id);
 const PER = 14, DY = [6, -16, 14, -6, 18, -12, 10], STIL = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let alles = [], rij = [], bezig = null, open = -1, blad = 0, bladTijd = 0, eerste = true, laatsteOk = Date.now(), laatsteDaad = 0, wisVraag = 0, begonnen = false;
+let alles = [], rij = [], opgloei = [], bezig = null, open = -1, blad = 0, bladTijd = 0, eerste = true, laatsteOk = Date.now(), laatsteDaad = 0, wisVraag = 0, begonnen = false;
 const kent = new Set(), weg = new Set();
 const wacht = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---- vaste dingen
 document.title = CONFIG.naam;
-function kop(el, max, breed) {
-  el.textContent = CONFIG.naam; const ruim = CONFIG.naam.length < 9 ? 0.38 : CONFIG.naam.length < 16 ? 0.2 : 0.08;
-  el.style.letterSpacing = ruim + 'em'; el.style.textIndent = ruim + 'em'; el.style.fontSize = max + 'px';
-  const r = document.createRange(); r.selectNodeContents(el); const w = r.getBoundingClientRect().width / schaal;
-  if (w > breed) el.style.fontSize = Math.floor(max * breed / w) + 'px';
-}
 let schaal = 1;
 function pas() { schaal = Math.min(innerWidth / 1920, innerHeight / 1080); $('toneel').style.transform = `scale(${schaal}) translate(-50%,-50%)`; }
 addEventListener('resize', pas); pas();
-document.fonts.load('40px Almendra').finally(() => { kop($('titel'), 76, 1500); kop($('poortnaam'), 120, 1600); });
+$('poortnaam').textContent = CONFIG.naam; document.fonts.load('40px Jacquard').finally(() => { const w = $('poortnaam').offsetWidth; if (w > 1700) $('poortnaam').style.fontSize = Math.floor(210 * 1700 / w) + 'px'; });
 {
   const adres = new URL('.', location.href).href, q = qrcode(0, 'M'); q.addData(adres); q.make();
   $('adres').textContent = adres.replace(/^https?:\/\//, '').replace(/\/$/, '');
@@ -25,10 +19,14 @@ document.fonts.load('40px Almendra').finally(() => { kop($('titel'), 76, 1500); 
 
 // ---- de muur
 const naamVan = (s) => s.naam || 'Anoniem';
+function beeldVan(s) {
+  const im = () => { const i = new Image(); i.src = s.beeld; i.alt = ''; return i; }; if (s.soort === 'foto') { const i = im(); i.className = 'fo'; return i; }
+  const z = document.createElement('span'); z.className = 'zg'; z.append(im(), im()); return z;
+}
 function maakEl(s) {
   const el = document.createElement('button'), v = document.createElement('span'), b = document.createElement('b');
   el.className = 's uit'; v.className = 'v'; b.className = 't'; b.textContent = naamVan(s); el.setAttribute('aria-label', 'Sigil van ' + naamVan(s) + ', open op volledig scherm');
-  const i = new Image(); i.src = s.beeld; i.alt = ''; i.className = s.soort === 'foto' ? 'fo' : 'gl'; v.append(i); el.append(v, b);
+  v.append(beeldVan(s)); el.style.setProperty('--tik', -(s.id % 7) / 7 + 's'); el.append(v, b);
   el.onclick = () => { if (!bezig) toon(alles.indexOf(s)); };
   $('muur').append(el); s.el = el;
 }
@@ -37,10 +35,10 @@ function schik() {
   const n = alles.length, B = bladen(); blad = Math.min(blad, B - 1);
   alles.forEach((s, i) => {
     const p = Math.min(B - 1, Math.floor(i * B / n)), van = Math.ceil(p * n / B), m = Math.ceil((p + 1) * n / B) - van, j = i - van;
-    const rijen = m <= 5 ? 1 : 2, per = Math.ceil(m / rijen), r = Math.floor(j / per), len = Math.min(per, m - r * per), cw = Math.min(1740 / per, 420), ch = 660 / rijen;
-    const z = Math.round(Math.min(cw * 0.76, ch - 88)), groot = s === bezig; s.blad = p;
-    const x = groot ? 660 : 960 - len * cw / 2 + (j % per) * cw + (cw - z) / 2, y = groot ? 180 : 176 + r * ch + DY[j % 7] + (rijen === 1 ? (ch - z - 60) / 2 : 0);
-    Object.assign(s.el.style, { left: x + 'px', top: y + 'px', width: (groot ? 600 : z) + 'px' });
+    const rijen = m <= 5 ? 1 : 2, per = Math.ceil(m / rijen), r = Math.floor(j / per), len = Math.min(per, m - r * per), cw = Math.min(1740 / per, 420), ch = 770 / rijen;
+    const z = Math.round(Math.min(cw * 0.8, ch - 92)), groot = s === bezig; s.blad = p;
+    const x = groot ? 630 : 960 - len * cw / 2 + (j % per) * cw + (cw - z) / 2, y = groot ? 70 : 64 + r * ch + DY[j % 7] + (rijen === 1 ? (ch - z - 60) / 2 : 0);
+    Object.assign(s.el.style, { left: x + 'px', top: y + 'px', width: (groot ? 660 : z) + 'px' });
     s.el.classList.toggle('groot', groot); s.el.classList.toggle('uit', p !== blad && !groot); s.el.tabIndex = p === blad ? 0 : -1;
   });
   $('muur').classList.toggle('dof', !!bezig); $('toneel').classList.toggle('dof', !!bezig);
@@ -52,17 +50,28 @@ async function binnenkomst(s) {
   const v = s.el.firstChild; s.el.classList.add('stil'); s.el.classList.remove('uit'); v.style.setProperty('--duur', duur + 's'); v.classList.add('nieuw'); schik();
   Geluid.verschijn(s.id, duur);
   await wacht(duur * 1000);
-  s.el.classList.remove('stil'); const r = document.createElement('div'); r.className = 'ring'; $('toneel').append(r); setTimeout(() => r.remove(), 1600);
+  s.el.classList.remove('stil'); const r = document.createElement('div'); r.className = 'ring'; r.style.cssText = 'left:630px;top:70px'; $('toneel').append(r); setTimeout(() => r.remove(), 1600); ruk();
   await wacht(snel ? 1500 : 3200);
   v.classList.remove('nieuw'); s.el.classList.remove('groot'); s.el.getBoundingClientRect(); bezig = null; schik();
   await wacht(snel ? 300 : 1500);
 }
-(async () => { for (;;) { if (begonnen && rij.length && open < 0 && $('beheer').hidden) { const s = rij.shift(); if (!weg.has(s.id)) await binnenkomst(s); } else await wacht(200); } })();
+(async () => { for (;;) { if (begonnen && rij.length && open < 0 && $('menu').hidden) { const s = rij.shift(); if (!weg.has(s.id)) await binnenkomst(s); }
+  else if (begonnen && opgloei.length && $('menu').hidden) await laatOpgloeien(opgloei.shift()); else await wacht(200); } })();
+function ruk() { const b = $('beeld'); b.classList.remove('ruk'); b.offsetWidth; b.classList.add('ruk'); setTimeout(() => b.classList.remove('ruk'), 500); }
+// De maker tikt op de telefoon op 'Laat hem opgloeien'
+async function laatOpgloeien(s) {
+  if (!alles.includes(s)) return; let el = s.el;
+  if (open >= 0) { if (alles[open] !== s) return; el = $('volbeeld').firstChild; } else if (s.blad !== blad) { blad = s.blad; schik(); await wacht(1000); }
+  bladTijd = Date.now(); Geluid.gloei(s.id); if (open >= 0) { const v = el.querySelector('.v'); v.style.animation = 'puls 2.4s ease-in-out'; await wacht(2400); v.style.animation = ''; return; }
+  el.classList.add('puls'); const r = document.createElement('div'), z = parseFloat(el.style.width); r.className = 'ring'; Object.assign(r.style, { left: el.style.left, top: el.style.top, width: z + 'px', height: z + 'px' }); $('toneel').append(r); setTimeout(() => r.remove(), 1600);
+  await wacht(2400); el.classList.remove('puls');
+}
 
 // ---- ophalen
 async function haal() {
   const l = await Winkel.lijst(), nu = new Set(l.map((s) => s.id)); laatsteOk = Date.now();
   for (const s of [...alles, ...rij]) if (!nu.has(s.id)) haalWeg(s.id);
+  for (const n of l) { const s = alles.find((x) => x.id === n.id) || rij.find((x) => x.id === n.id); if (s && n.g > (s.g || 0)) { s.g = n.g; if (alles.includes(s) && !opgloei.includes(s) && opgloei.length < 12) opgloei.push(s); } }
   const nieuw = l.filter((s) => !kent.has(s.id) && !weg.has(s.id));
   for (let i = 0; i < nieuw.length; i += 6) {
     const deel = await Promise.all(nieuw.slice(i, i + 6).map(async (s) => {
@@ -84,43 +93,67 @@ async function haal() {
 function haalWeg(id) {
   weg.add(id); rij = rij.filter((s) => s.id !== id); const i = alles.findIndex((s) => s.id === id); if (i < 0) return;
   const [s] = alles.splice(i, 1); s.el.remove(); if (open >= 0) { if (!alles.length) sluit(); else if (i <= open) toon(Math.max(0, i === open ? Math.min(open, alles.length - 1) : open - 1)); }
-  schik(); if (!$('beheer').hidden) lijst();
+  schik(); if (!$('menu').hidden) lijst();
 }
 setInterval(() => {
   if (!bezig && open < 0 && bladen() > 1 && Date.now() - bladTijd > 14000) { blad = (blad + 1) % bladen(); bladTijd = Date.now(); schik(); }
-  if (!$('beheer').hidden && rij.length && Date.now() - laatsteDaad > 60000) beheer(false); // beheer vergeten te sluiten
+  if (!$('menu').hidden && rij.length && Date.now() - laatsteDaad > 60000) beheer(false); // beheer vergeten te sluiten
   if (open >= 0 && Date.now() - laatsteDaad > (rij.length ? 15000 : 90000)) sluit(); // vergeten open te laten: dan weer ruimte voor nieuwe sigils
 }, 500);
 
 // ---- fullscreen
 function toon(i) {
   open = i; laatsteDaad = Date.now(); wisVraag = 0; $('vraag').textContent = ''; const s = alles[i]; $('vol').hidden = false; $('pos').textContent = i + 1 + ' van ' + alles.length;
-  const d = document.createElement('div'), v = document.createElement('div'), b = document.createElement('b'), im = new Image(); d.className = 'in'; v.className = 'v'; b.className = 't'; b.textContent = naamVan(s);
-  im.src = s.beeld; im.alt = 'Sigil van ' + naamVan(s); im.className = s.soort === 'foto' ? 'fo' : 'gl'; v.append(im); d.append(v, b); d.onclick = sluit; $('volbeeld').replaceChildren(d);
+  const d = document.createElement('div'), v = document.createElement('div'), b = document.createElement('b'), z = beeldVan(s); d.className = 'in'; v.className = 'v'; b.className = 't'; b.textContent = naamVan(s);
+  v.append(z); d.setAttribute('aria-label', 'Sigil van ' + naamVan(s)); d.append(v, b); d.onclick = sluit; $('volbeeld').replaceChildren(d); dicht();
 }
+const dicht = () => $('toneel').classList.toggle('dicht', open >= 0 || !$('menu').hidden || !$('poort').hidden);
 const stap = (d) => toon((open + d + alles.length) % alles.length);
-function sluit() { open = -1; $('vol').hidden = true; if (alles.length) { bladTijd = Date.now(); schik(); } }
+function sluit() { open = -1; $('vol').hidden = true; dicht(); if (alles.length) { bladTijd = Date.now(); schik(); } }
 $('vorige').onclick = () => stap(-1); $('volgende').onclick = () => stap(1); $('sluit').onclick = sluit;
 
-// ---- beheer: toets B, of de onzichtbare knop linksonder
+// ---- menu
+// Weghalen mag alleen op de laptop die één keer via de eigen link (scherm.html#...) is geopend. Die onthoudt het.
 let code = ''; try { code = localStorage.getItem('sigil-code') || ''; } catch {}
-$('code').value = code; $('codeform').onsubmit = (e) => e.preventDefault();
-$('code').oninput = () => { code = $('code').value.trim(); try { localStorage.setItem('sigil-code', code); } catch {} };
+if (location.hash.length > 5) { code = decodeURIComponent(location.hash.slice(1)); try { localStorage.setItem('sigil-code', code); } catch {} history.replaceState(null, '', location.pathname + location.search); }
+const magWeg = () => !Winkel.echt || !!code, KEUS = { geluid: true, volume: 100, bos: true, crt: true, qr: true };
+try { Object.assign(KEUS, JSON.parse(localStorage.getItem('sigil-keus') || '{}')); } catch {}
+function pasKeus() {
+  Geluid.aan = KEUS.geluid; Geluid.volume = Math.pow(KEUS.volume / 100, 1.6); Achtergrond.aan = KEUS.bos; $('crt').hidden = !KEUS.crt; $('scan').hidden = !KEUS.qr; $('m-volume').value = KEUS.volume;
+  $('m-geluid').textContent = 'Geluid staat ' + (KEUS.geluid ? 'aan' : 'uit'); $('m-bos').textContent = 'Achtergrond ' + (KEUS.bos ? 'beweegt' : 'staat stil'); $('m-crt').textContent = 'Beeldbuis staat ' + (KEUS.crt ? 'aan' : 'uit'); $('m-qr').textContent = 'QR-code is ' + (KEUS.qr ? 'zichtbaar' : 'verborgen');
+  try { localStorage.setItem('sigil-keus', JSON.stringify(KEUS)); } catch {}
+}
+for (const [k, n] of [['geluid', 'm-geluid'], ['bos', 'm-bos'], ['crt', 'm-crt'], ['qr', 'm-qr']]) $(n).onclick = () => { KEUS[k] = !KEUS[k]; pasKeus(); };
+$('m-volume').oninput = () => { KEUS.volume = +$('m-volume').value; pasKeus(); };
 async function wis(s, meld) {
-  if (Winkel.echt && !code) return meld('Vul eerst bij beheer (toets B) de geheime code in');
-  try { if (await Winkel.weg(s.id, code)) { haalWeg(s.id); meld(naamVan(s) + ' is weggehaald'); } else meld('De geheime code klopt niet'); } catch { meld('Weghalen lukte niet, probeer het nog eens'); }
+  if (!magWeg()) return meld('Open het scherm eerst één keer via je eigen link, dan kan weghalen');
+  try { if (await Winkel.weg(s.id, code)) { haalWeg(s.id); meld(naamVan(s) + ' is weggehaald'); } else meld('Je eigen link klopt niet meer'); } catch { meld('Weghalen lukte niet, probeer het nog eens'); }
 }
+const meldt = (t) => { $('melding').textContent = t; };
 function lijst() {
-  $('lijst').replaceChildren(...[...alles].reverse().map((s) => {
-    const d = document.createElement('div'), im = new Image(), b = document.createElement('button'); im.src = s.beeld; im.alt = ''; b.textContent = 'Haal weg'; b.setAttribute('aria-label', 'Haal de sigil van ' + naamVan(s) + ' weg');
-    b.onclick = () => wis(s, (t) => { $('melding').textContent = t; }); d.append(im, naamVan(s), document.createElement('br'), b); return d;
+  const kop = document.createElement('p'); kop.textContent = !alles.length ? 'Nog geen sigils.' : magWeg() ? '' : 'Weghalen kan op de laptop die via je eigen link is geopend.'; kop.hidden = !kop.textContent;
+  $('lijst').replaceChildren(kop, ...[...alles].reverse().map((s) => {
+    const d = document.createElement('div'), im = new Image(); im.src = s.beeld; im.alt = ''; d.append(im, naamVan(s)); if (!magWeg()) return d;
+    const b = document.createElement('button'); b.textContent = 'Haal weg'; b.setAttribute('aria-label', 'Haal de sigil van ' + naamVan(s) + ' weg'); b.onclick = () => wis(s, meldt); d.append(document.createElement('br'), b); return d;
   }));
-  $('alles').disabled = !alles.length; $('geluid').textContent = Geluid.aan ? 'Geluid staat aan' : 'Geluid staat uit';
+  $('m-alles').disabled = $('m-poster').disabled = !alles.length;
 }
-function beheer(aan) { if (bezig) return; laatsteDaad = Date.now(); $('beheer').hidden = !aan; $('melding').textContent = ''; if (aan) lijst(); else document.activeElement.blur(); }
-$('geheim').onclick = () => beheer(true); $('terug').onclick = () => beheer(false);
-$('geluid').onclick = () => { Geluid.aan = !Geluid.aan; lijst(); };
-$('test').onclick = async () => { await Geluid.start(); Geluid.verschijn(Math.floor(Math.random() * 7)); };
+function beheer(aan) { laatsteDaad = Date.now(); $('menu').hidden = !aan; meldt(''); dicht(); if (aan) { lijst(); $('m-terug').focus({ preventScroll: true }); } else document.activeElement.blur(); }
+$('geheim').onclick = () => beheer(true); $('m-terug').onclick = () => beheer(false);
+$('m-test').onclick = async () => { await Geluid.start(); Geluid.verschijn(Math.floor(Math.random() * 7)); };
+$('m-vol').onclick = volledig; pasKeus();
+
+// ---- volledig scherm. Chrome geeft Esc met een toetsenslot door aan het menu; in andere browsers sluit Esc
+// het volledige scherm zelf, en dan openen we het menu op dat moment.
+let zelfUit = false, laatsteEsc = 0;
+async function volledig() {
+  try {
+    if (document.fullscreenElement) { zelfUit = true; await document.exitFullscreen(); }
+    else { await document.documentElement.requestFullscreen(); await navigator.keyboard?.lock?.(['Escape']); }
+  } catch (e) { console.warn(e); }
+}
+document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) return; navigator.keyboard?.unlock?.(); if (zelfUit) zelfUit = false; else esc(); });
+function esc() { const nu = Date.now(); if (nu - laatsteEsc < 700 || !begonnen) { laatsteEsc = nu; return; } laatsteEsc = nu; if (open >= 0) sluit(); else beheer($('menu').hidden); }
 
 // ---- alles downloaden als zip
 const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
@@ -137,40 +170,42 @@ function zip(bestanden) {
   e.setUint32(0, 0x06054b50, true); e.setUint16(8, bestanden.length, true); e.setUint16(10, bestanden.length, true); e.setUint32(12, lang, true); e.setUint32(16, plek, true);
   return new Blob([...delen, ...mid, e.buffer], { type: 'application/zip' });
 }
-async function kaart(s, tx) { // sigil met gloed en naam op de donkere achtergrond
-  const c = Beeld.doek(1400, 1600), x = c.getContext('2d'), im = await Beeld.laad(s.beeld); x.drawImage(tx, 260, 0, 945, 1080, 0, 0, 1400, 1600);
-  const k = Math.min(1120 / im.width, 1120 / im.height), w = im.width * k, h = im.height * k, l = 700 - w / 2, t = 720 - h / 2; x.shadowColor = 'rgba(255,255,255,.75)';
-  for (const b of s.soort === 'foto' ? [30] : [36, 8]) { x.shadowBlur = b; x.drawImage(im, l, t, w, h); }
-  x.fillStyle = '#f4f3ee'; x.textAlign = 'center'; x.font = '92px Almendra'; x.shadowBlur = 22; x.fillText(naamVan(s), 700, 1470, 1200);
-  return new Promise((ok) => c.toBlob(async (b) => ok(new Uint8Array(await b.arrayBuffer())), 'image/jpeg', 0.92));
-}
-$('alles').onclick = async () => {
-  $('alles').disabled = true;
+const bytes = async (b) => new Uint8Array(await b.arrayBuffer()), bestand = CONFIG.naam.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+function geef(b, naam) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = naam; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+$('m-poster').onclick = async () => {
+  $('m-poster').disabled = true; meldt('Poster wordt gemaakt...');
+  try { geef(await Beeld.poster(alles, await Beeld.laad('img/textuur.jpg'), CONFIG.naam), bestand + '-poster.jpg'); meldt('Poster staat in je downloads'); } catch (e) { console.error(e); meldt('De poster lukte niet, probeer het nog eens'); }
+  $('m-poster').disabled = false;
+};
+$('m-alles').onclick = async () => {
+  $('m-alles').disabled = true;
   try {
     const tx = await Beeld.laad('img/textuur.jpg'), uit = [];
     for (const [i, s] of alles.entries()) {
       $('melding').textContent = `Bezig, ${i + 1} van ${alles.length}`;
       const naam = String(i + 1).padStart(3, '0') + '-' + (naamVan(s).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/^\.+/, '').trim() || 'sigil');
-      uit.push({ naam: naam + '.jpg', data: await kaart(s, tx) });
+      uit.push({ naam: naam + '.jpg', data: await bytes(await Beeld.kaart(s, tx, CONFIG.naam)) });
       const [kopje, b64] = s.beeld.split(','); uit.push({ naam: 'los/' + naam + (kopje.includes('png') ? '.png' : '.jpg'), data: Uint8Array.from(atob(b64), (q) => q.charCodeAt(0)) });
     }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(zip(uit)); a.download = CONFIG.naam.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.zip'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    geef(zip(uit), bestand + '.zip');
     $('melding').textContent = 'Staat in je downloads';
   } catch (e) { console.error(e); $('melding').textContent = 'Downloaden lukte niet, probeer het nog eens'; }
-  $('alles').disabled = false;
+  $('m-alles').disabled = false;
 };
 
-for (const s of ['pointerdown', 'wheel', 'keydown']) addEventListener(s, () => { if (!$('beheer').hidden) laatsteDaad = Date.now(); }, { capture: true, passive: true });
+for (const s of ['pointerdown', 'wheel', 'keydown']) addEventListener(s, () => { if (!$('menu').hidden) laatsteDaad = Date.now(); }, { capture: true, passive: true });
 
 // ---- toetsen
 addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT') { if (e.key === 'Escape') beheer(false); return; }
-  if (e.ctrlKey || e.metaKey || e.altKey || !begonnen) return;
-  if (e.key === 'b' || e.key === 'B') { if (open >= 0) sluit(); beheer($('beheer').hidden); e.preventDefault(); return; }
-  if (!$('beheer').hidden) { if (e.key === 'Escape') beheer(false); return; }
+  if (e.key === 'Escape') { e.preventDefault(); if (e.repeat) laatsteEsc = Date.now(); else esc(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat && e.key === 'f') return;
+  if (e.key === 'f' || e.key === 'F') { volledig(); e.preventDefault(); return; }
+  if (!begonnen) return;
+  if (e.key === 'm' || e.key === 'M') { KEUS.geluid = !KEUS.geluid; pasKeus(); return; }
+  if (!$('menu').hidden) return;
   if (open >= 0) {
     laatsteDaad = Date.now();
-    if (e.key === 'ArrowRight') stap(1); else if (e.key === 'ArrowLeft') stap(-1); else if (e.key === 'Escape' || e.key === 'ArrowUp') sluit();
+    if (e.key === 'ArrowRight') stap(1); else if (e.key === 'ArrowLeft') stap(-1); else if (e.key === 'ArrowUp') sluit();
     else if (e.key === 'Delete' || e.key === 'Backspace') { const s = alles[open]; if (wisVraag === s.id) wis(s, (t) => { $('vraag').textContent = t; }); else { wisVraag = s.id; $('vraag').textContent = 'Nog een keer Delete om deze weg te halen'; } }
     else return; e.preventDefault();
   } else if (!bezig && alles.length && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { toon(e.key === 'ArrowRight' ? 0 : alles.length - 1); e.preventDefault(); }
@@ -179,7 +214,7 @@ addEventListener('keydown', (e) => {
 // ---- begin: de klik is nodig voor geluid en volledig scherm
 const wakker = () => { if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').catch(() => {}); };
 $('open').onclick = async () => {
-  begonnen = true; $('poort').hidden = true; Geluid.start().catch(() => {}); wakker(); document.addEventListener('visibilitychange', wakker);
-  try { document.documentElement.requestFullscreen?.()?.catch(() => {}); } catch {}
+  begonnen = true; $('poort').hidden = true; dicht(); Geluid.start().catch(() => {}); wakker(); document.addEventListener('visibilitychange', wakker);
+  if (!document.fullscreenElement) volledig();
 };
 $('open').focus();

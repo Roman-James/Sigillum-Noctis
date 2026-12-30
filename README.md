@@ -9,14 +9,15 @@ Een oude heksensite voor op de beamer. Gasten tekenen een sigil, sturen hem in m
 
 | Toets | Wat |
 |---|---|
-| klik op een sigil, of ← → | fullscreen en bladeren |
-| Esc | terug |
+| Esc | menu: geluid, achtergrond, beeldbuis, QR-code, downloaden, poster, weghalen |
+| F | volledig scherm |
+| M | geluid aan of uit |
+| klik op een sigil, of ← → | sigil groot en bladeren |
 | Delete, twee keer | deze sigil weghalen |
-| B, of de onzichtbare knop linksonder | beheer: geheime code, weghalen, alles downloaden, geluid |
 
 ## Instellen
 
-1. Vervang in `database.sql` de tekst `KIES-EEN-CODE` door een geheime code en draai het bestand in de SQL Editor van een Supabase-project. Zet die code niet op GitHub.
+1. Vervang in `database.sql` de tekst `KIES-EEN-CODE` door een geheime code en draai het bestand in de SQL Editor van een Supabase-project. Zet die code niet op GitHub. Open het scherm daarna één keer als `scherm.html#jouw-code`: die laptop onthoudt het en mag sigils weghalen.
 2. Vul in `config.js` de naam, de project-URL en de publishable key in. Zonder die gegevens draait de site in een proefstand op één apparaat.
 
-Er is geen bouwstap. Lettertype: Almendra (OFL). QR-code: qrcode-generator van Kazuhiko Arase (MIT).
+Er is geen bouwstap. Lettertypes: Almendra en Jacquard 24 (OFL). QR-code: qrcode-generator van Kazuhiko Arase (MIT).

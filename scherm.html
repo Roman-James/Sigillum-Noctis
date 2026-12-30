@@ -6,29 +6,39 @@
 <meta name="robots" content="noindex">
 <title>Scherm</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23050505'/%3E%3Cpath d='M16 3v26M7 24L16 5l9 19M6 18h20' stroke='%23fff' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="stijl.css?v=5">
+<link rel="stylesheet" href="stijl.css?v=6">
 </head>
-<body class="scherm bg">
-<div id="toneel">
-  <h1 id="titel" class="t"></h1>
+<body class="scherm">
+<div id="beeld"><div id="toneel" class="dicht">
   <div id="leeg" class="t">Nog geen sigil opgeroepen.<br>Wie begint?</div>
   <div id="muur"></div>
   <div id="onder"><span id="teller" class="t"></span><div id="net" hidden></div></div>
   <div id="scan"><div class="t">Scan en stuur<br>jouw sigil in<small id="adres"></small></div><canvas id="qr" width="600" height="600" role="img" aria-label="QR-code naar de uploadpagina"></canvas></div>
-  <button id="geheim" tabindex="-1" aria-label="Beheer"></button>
-  <div id="vol" class="bg" role="dialog" aria-label="Sigil op volledig scherm" hidden>
+  <button id="geheim" tabindex="-1" aria-label="Menu"></button>
+  <div id="vol" role="dialog" aria-label="Sigil op volledig scherm" hidden>
     <div id="volbeeld"></div>
-    <button id="vorige" class="pijl" aria-label="Vorige sigil"><svg viewBox="0 0 60 80" class="gl" fill="none" stroke="#f4f3ee" stroke-width="3" stroke-linecap="round"><path d="M44 6Q28 24 14 40Q30 55 45 74"/></svg></button>
-    <button id="volgende" class="pijl" aria-label="Volgende sigil"><svg viewBox="0 0 60 80" class="gl" fill="none" stroke="#f4f3ee" stroke-width="3" stroke-linecap="round"><path d="M16 6Q32 24 46 40Q30 55 15 74"/></svg></button>
-    <button id="sluit" class="t">Sluiten</button>
+    <button id="vorige" class="pijl" aria-label="Vorige sigil"><svg viewBox="0 0 60 80" class="gl" fill="none" stroke="#f4f3ee" stroke-width="3" stroke-linecap="round"><path d="M44 6Q28 24 14 40Q30 55 45 74"/></svg></button><button id="volgende" class="pijl" aria-label="Volgende sigil"><svg viewBox="0 0 60 80" class="gl" fill="none" stroke="#f4f3ee" stroke-width="3" stroke-linecap="round"><path d="M16 6Q32 24 46 40Q30 55 15 74"/></svg></button>
+    <button id="sluit" class="link t">Sluiten</button>
     <div id="pos"></div><div id="wachtrij" class="t" role="status"></div><div id="vraag" class="t" role="status"></div>
   </div>
-  <div id="beheer" class="bg" role="dialog" aria-label="Beheer" hidden>
-    <form class="rij" id="codeform"><label for="code">Geheime code</label><input id="code" type="password" autocomplete="off"><button type="button" class="knop" id="alles">Download alles</button><button type="button" class="knop" id="geluid"></button><button type="button" class="knop" id="test">Test geluid</button><button type="button" class="knop" id="terug">Terug naar het scherm</button><span id="melding" role="status"></span></form>
+  <div id="menu" role="dialog" aria-label="Menu" hidden>
+    <div><h2 class="t">Menu</h2><div id="opties" class="t">
+      <button id="m-terug">Terug naar het scherm</button>
+      <button id="m-vol">Volledig scherm <kbd>F</kbd></button>
+      <button id="m-geluid"></button>
+      <label for="m-volume">Volume<input id="m-volume" type="range" min="0" max="100" style="width:300px"></label>
+      <button id="m-test">Test het geluid</button>
+      <button id="m-bos"></button>
+      <button id="m-crt"></button>
+      <button id="m-qr"></button>
+      <button id="m-alles">Download alle sigils</button>
+      <button id="m-poster">Maak een poster van alles</button>
+    </div><div id="melding" class="t" role="status"></div></div>
     <div id="lijst"></div>
   </div>
-  <div id="poort" class="bg"><div><h1 id="poortnaam" class="t"></h1><button class="knop t" id="open">Open de poort</button><p id="wachtend" class="t" role="status"></p></div></div>
-</div>
-<script src="config.js?v=5"></script><script src="winkel.js?v=5"></script><script src="beeld.js?v=5"></script><script src="geluid.js?v=5"></script><script src="lib/qrcode.js?v=5"></script><script src="scherm.js?v=5"></script>
+  <div id="poort"><h1 id="poortnaam" class="t"></h1><button class="knop t" id="open">Open de poort</button><p id="wachtend" class="t" role="status"></p><small>Esc voor het menu, F voor volledig scherm</small></div>
+</div></div>
+<div id="crt" aria-hidden="true"></div>
+<script src="config.js?v=6"></script><script src="winkel.js?v=6"></script><script src="beeld.js?v=6"></script><script src="geluid.js?v=6"></script><script src="achtergrond.js?v=6"></script><script src="lib/qrcode.js?v=6"></script><script src="scherm.js?v=6"></script>
 </body>
 </html>
