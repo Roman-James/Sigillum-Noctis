@@ -26,7 +26,7 @@ function beeldVan(s) {
 function maakEl(s) {
   const el = document.createElement('button'), v = document.createElement('span'), b = document.createElement('b');
   el.className = 's uit'; v.className = 'v'; b.className = 't'; b.textContent = naamVan(s); el.setAttribute('aria-label', 'Sigil van ' + naamVan(s) + ', open op volledig scherm');
-  v.append(beeldVan(s)); el.style.setProperty('--tik', -(s.id % 7) / 7 + 's'); el.append(v, b);
+  v.append(beeldVan(s)); el.append(v, b);
   el.onclick = () => { if (!bezig) toon(alles.indexOf(s)); };
   $('muur').append(el); s.el = el;
 }
@@ -50,19 +50,18 @@ async function binnenkomst(s) {
   const v = s.el.firstChild; s.el.classList.add('stil'); s.el.classList.remove('uit'); v.style.setProperty('--duur', duur + 's'); v.classList.add('nieuw'); schik();
   Geluid.verschijn(s.id, duur);
   await wacht(duur * 1000);
-  s.el.classList.remove('stil'); const r = document.createElement('div'); r.className = 'ring'; r.style.cssText = 'left:630px;top:70px'; $('toneel').append(r); setTimeout(() => r.remove(), 1600); ruk();
+  s.el.classList.remove('stil'); const r = document.createElement('div'); r.className = 'ring'; r.style.cssText = 'left:630px;top:70px'; $('toneel').append(r); setTimeout(() => r.remove(), 1600);
   await wacht(snel ? 1500 : 3200);
   v.classList.remove('nieuw'); s.el.classList.remove('groot'); s.el.getBoundingClientRect(); bezig = null; schik();
   await wacht(snel ? 300 : 1500);
 }
 (async () => { for (;;) { if (begonnen && rij.length && open < 0 && $('menu').hidden) { const s = rij.shift(); if (!weg.has(s.id)) await binnenkomst(s); }
   else if (begonnen && opgloei.length && $('menu').hidden) await laatOpgloeien(opgloei.shift()); else await wacht(200); } })();
-function ruk() { const b = $('beeld'); b.classList.remove('ruk'); b.offsetWidth; b.classList.add('ruk'); setTimeout(() => b.classList.remove('ruk'), 500); }
 // De maker tikt op de telefoon op 'Laat hem opgloeien'
 async function laatOpgloeien(s) {
   if (!alles.includes(s)) return; let el = s.el;
   if (open >= 0) { if (alles[open] !== s) return; el = $('volbeeld').firstChild; } else if (s.blad !== blad) { blad = s.blad; schik(); await wacht(1000); }
-  bladTijd = Date.now(); Geluid.gloei(s.id); if (open >= 0) { const v = el.querySelector('.v'); v.style.animation = 'puls 2.4s ease-in-out'; await wacht(2400); v.style.animation = ''; return; }
+  bladTijd = Date.now(); if (open >= 0) { const v = el.querySelector('.v'); v.style.animation = 'puls 2.4s ease-in-out'; await wacht(2400); v.style.animation = ''; return; }
   el.classList.add('puls'); const r = document.createElement('div'), z = parseFloat(el.style.width); r.className = 'ring'; Object.assign(r.style, { left: el.style.left, top: el.style.top, width: z + 'px', height: z + 'px' }); $('toneel').append(r); setTimeout(() => r.remove(), 1600);
   await wacht(2400); el.classList.remove('puls');
 }
@@ -117,11 +116,11 @@ $('vorige').onclick = () => stap(-1); $('volgende').onclick = () => stap(1); $('
 let code = ''; try { code = localStorage.getItem('sigil-code') || ''; } catch {}
 if (location.hash.length > 5) { code = decodeURIComponent(location.hash.slice(1)); try { localStorage.setItem('sigil-code', code); } catch {} history.replaceState(null, '', location.pathname + location.search); }
 const magWeg = () => !Winkel.echt || !!code, KEUS = { geluid: true, volume: 100, bos: true, crt: true, qr: true };
-try { Object.assign(KEUS, JSON.parse(localStorage.getItem('sigil-keus') || '{}')); } catch {}
+try { Object.assign(KEUS, JSON.parse(localStorage.getItem('sigil-keus-2') || '{}')); } catch {}
 function pasKeus() {
   Geluid.aan = KEUS.geluid; Geluid.volume = Math.pow(KEUS.volume / 100, 1.6); Achtergrond.aan = KEUS.bos; $('crt').hidden = !KEUS.crt; $('scan').hidden = !KEUS.qr; $('m-volume').value = KEUS.volume;
   $('m-geluid').textContent = 'Geluid staat ' + (KEUS.geluid ? 'aan' : 'uit'); $('m-bos').textContent = 'Achtergrond ' + (KEUS.bos ? 'beweegt' : 'staat stil'); $('m-crt').textContent = 'Beeldbuis staat ' + (KEUS.crt ? 'aan' : 'uit'); $('m-qr').textContent = 'QR-code is ' + (KEUS.qr ? 'zichtbaar' : 'verborgen');
-  try { localStorage.setItem('sigil-keus', JSON.stringify(KEUS)); } catch {}
+  try { localStorage.setItem('sigil-keus-2', JSON.stringify(KEUS)); } catch {}
 }
 for (const [k, n] of [['geluid', 'm-geluid'], ['bos', 'm-bos'], ['crt', 'm-crt'], ['qr', 'm-qr']]) $(n).onclick = () => { KEUS[k] = !KEUS[k]; pasKeus(); };
 $('m-volume').oninput = () => { KEUS.volume = +$('m-volume').value; pasKeus(); };
@@ -143,17 +142,15 @@ $('geheim').onclick = () => beheer(true); $('m-terug').onclick = () => beheer(fa
 $('m-test').onclick = async () => { await Geluid.start(); Geluid.verschijn(Math.floor(Math.random() * 7)); };
 $('m-vol').onclick = volledig; pasKeus();
 
-// ---- volledig scherm. Chrome geeft Esc met een toetsenslot door aan het menu; in andere browsers sluit Esc
-// het volledige scherm zelf, en dan openen we het menu op dat moment.
-let zelfUit = false, laatsteEsc = 0;
+// ---- volledig scherm. Chrome geeft Esc met een toetsenslot door, zodat Esc eerst een open sigil of het menu sluit.
 async function volledig() {
   try {
-    if (document.fullscreenElement) { zelfUit = true; await document.exitFullscreen(); }
+    if (document.fullscreenElement) await document.exitFullscreen();
     else { await document.documentElement.requestFullscreen(); await navigator.keyboard?.lock?.(['Escape']); }
   } catch (e) { console.warn(e); }
 }
-document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) return; navigator.keyboard?.unlock?.(); if (zelfUit) zelfUit = false; else esc(); });
-function esc() { const nu = Date.now(); if (nu - laatsteEsc < 700 || !begonnen) { laatsteEsc = nu; return; } laatsteEsc = nu; if (open >= 0) sluit(); else beheer($('menu').hidden); }
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) navigator.keyboard?.unlock?.(); });
+function esc() { if (open >= 0) sluit(); else if (!$('menu').hidden) beheer(false); else if (document.fullscreenElement) volledig(); }
 
 // ---- alles downloaden als zip
 const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
@@ -174,7 +171,7 @@ const bytes = async (b) => new Uint8Array(await b.arrayBuffer()), bestand = CONF
 function geef(b, naam) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = naam; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
 $('m-poster').onclick = async () => {
   $('m-poster').disabled = true; meldt('Poster wordt gemaakt...');
-  try { geef(await Beeld.poster(alles, await Beeld.laad('img/textuur.jpg'), CONFIG.naam), bestand + '-poster.jpg'); meldt('Poster staat in je downloads'); } catch (e) { console.error(e); meldt('De poster lukte niet, probeer het nog eens'); }
+  try { geef(await Beeld.poster(alles, await Beeld.laad('img/textuur.jpg')), bestand + '-poster.jpg'); meldt('Poster staat in je downloads'); } catch (e) { console.error(e); meldt('De poster lukte niet, probeer het nog eens'); }
   $('m-poster').disabled = false;
 };
 $('m-alles').onclick = async () => {
@@ -197,7 +194,8 @@ for (const s of ['pointerdown', 'wheel', 'keydown']) addEventListener(s, () => {
 
 // ---- toetsen
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { e.preventDefault(); if (e.repeat) laatsteEsc = Date.now(); else esc(); return; }
+  if (e.key === 'Escape') { e.preventDefault(); if (!e.repeat) esc(); return; }
+  if (e.key === ' ' && begonnen) { e.preventDefault(); if (!e.repeat) { if (open >= 0) sluit(); beheer($('menu').hidden); } return; }
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat && e.key === 'f') return;
   if (e.key === 'f' || e.key === 'F') { volledig(); e.preventDefault(); return; }
   if (!begonnen) return;
@@ -210,6 +208,9 @@ addEventListener('keydown', (e) => {
     else return; e.preventDefault();
   } else if (!bezig && alles.length && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { toon(e.key === 'ArrowRight' ? 0 : alles.length - 1); e.preventDefault(); }
 });
+
+// spatie hoort bij het menu en mag dus geen knop indrukken
+addEventListener('keyup', (e) => { if (e.key === ' ' && begonnen) e.preventDefault(); });
 
 // ---- begin: de klik is nodig voor geluid en volledig scherm
 const wakker = () => { if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').catch(() => {}); };

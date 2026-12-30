@@ -94,10 +94,9 @@ const Beeld = (() => {
     schrijf(x, kop, w / 2, spreuk ? 250 : 150, 120, 960, 'Jacquard'); zet(x, s, im, w / 2, my, 800, spreuk ? 860 : 860); schrijf(x, s.naam || 'Anoniem', w / 2, my + 590, 92, 940);
     if (spreuk) regels(x, spreuk, 50, 860).forEach((r, i) => schrijf(x, r, w / 2, 1590 + i * 66, 50, 900)); buis(x, w, h); return blob(c);
   }
-  async function poster(l, tx, kop) {
-    await letters(); const n = l.length, kol = n < 5 ? n : Math.ceil(Math.sqrt(n * 1.45)), rij = Math.ceil(n / kol), cel = Math.max(300, Math.min(700, 2600 / kol)), w = Math.max(1400, kol * cel + 160), h = rij * (cel + 40) + 480, [c, x] = bodem(w, h, tx);
-    schrijf(x, kop, w / 2, 250, 220, w * 0.86, 'Jacquard');
-    for (const [i, s] of l.entries()) { const r = Math.floor(i / kol), m = Math.min(kol, n - r * kol), mx = w / 2 + (i % kol - (m - 1) / 2) * cel, y = 360 + r * (cel + 40); zet(x, s, await laad(s.beeld), mx, y + cel * 0.4, cel * 0.72, cel * 0.72); schrijf(x, s.naam || 'Anoniem', mx, y + cel * 0.93, cel * 0.1, cel * 0.9); }
+  async function poster(l, tx) {
+    await letters(); const n = l.length, kol = n < 5 ? n : Math.ceil(Math.sqrt(n * 1.45)), rij = Math.ceil(n / kol), cel = Math.max(300, Math.min(700, 2600 / kol)), w = Math.max(1400, kol * cel + 160), h = rij * (cel + 40) + 200, [c, x] = bodem(w, h, tx);
+    for (const [i, s] of l.entries()) { const r = Math.floor(i / kol), m = Math.min(kol, n - r * kol), mx = w / 2 + (i % kol - (m - 1) / 2) * cel, y = 100 + r * (cel + 40); zet(x, s, await laad(s.beeld), mx, y + cel * 0.4, cel * 0.72, cel * 0.72); schrijf(x, s.naam || 'Anoniem', mx, y + cel * 0.93, cel * 0.1, cel * 0.9); }
     buis(x, w, h); return blob(c);
   }
   const laad = (src) => new Promise((ok, nee) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => nee(new Error('beeld')); i.src = src; });

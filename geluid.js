@@ -42,10 +42,5 @@ const Geluid = (() => {
       o.connect(g); g.connect(uit); g.connect(galm); o.start(k); o.stop(k + d + 0.1);
     }
   }
-  // korte, hoge toon als iemand een sigil laat opgloeien
-  function gloei(nr = 0) {
-    if (!c || !aan) return; const t = c.currentTime + 0.02, f = 392 * Math.pow(2, TOON[Math.abs(nr) % 7] / 12);
-    for (const [m, v, d, s] of [[1, 0.12, 2.6, 0], [1.5, 0.08, 2.2, 0.16], [2.01, 0.07, 1.8, 0.34]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f * m * 0.985, t + s); o.frequency.linearRampToValueAtTime(f * m, t + s + 0.3); g.gain.setValueAtTime(0.0001, t + s); g.gain.exponentialRampToValueAtTime(v, t + s + 0.09); g.gain.exponentialRampToValueAtTime(0.0001, t + s + d); o.connect(g); g.connect(uit); g.connect(galm); o.start(t + s); o.stop(t + s + d + 0.1); }
-  }
-  return { gloei, get volume() { return vol; }, set volume(v) { vol = v; if (uit) uit.gain.setTargetAtTime(0.6 * v, c.currentTime, 0.05); }, start, bouw, verschijn, get aan() { return aan; }, set aan(v) { aan = v; } };
+  return { get volume() { return vol; }, set volume(v) { vol = v; if (uit) uit.gain.setTargetAtTime(0.6 * v, c.currentTime, 0.05); }, start, bouw, verschijn, get aan() { return aan; }, set aan(v) { aan = v; } };
 })();
