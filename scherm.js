@@ -77,6 +77,8 @@ async function haal() {
 (async () => { for (;;) {
   try { await haal(); } catch (e) { console.warn(e); }
   const kwijt = Date.now() - laatsteOk > 12000; $('net').hidden = !kwijt && Winkel.echt; $('net').textContent = kwijt ? 'Geen verbinding, ik blijf proberen' : 'Proefstand: telefoons zijn nog niet gekoppeld';
+  const n = alles.length + rij.length; if (!begonnen) $('wachtend').textContent = kwijt ? 'Geen verbinding, ik blijf proberen' : !n ? '' : n === 1 ? 'Er wacht 1 sigil achter de poort' : `Er wachten ${n} sigils achter de poort`;
+  $('wachtrij').textContent = rij.length ? 'Er wacht een nieuwe sigil' : '';
   await wacht(2500);
 } })();
 function haalWeg(id) {
@@ -86,7 +88,7 @@ function haalWeg(id) {
 }
 setInterval(() => {
   if (!bezig && open < 0 && bladen() > 1 && Date.now() - bladTijd > 14000) { blad = (blad + 1) % bladen(); bladTijd = Date.now(); schik(); }
-  if (open >= 0 && Date.now() - laatsteDaad > 90000) sluit(); // vergeten open te laten: dan weer ruimte voor nieuwe sigils
+  if (open >= 0 && Date.now() - laatsteDaad > (rij.length ? 15000 : 90000)) sluit(); // vergeten open te laten: dan weer ruimte voor nieuwe sigils
 }, 500);
 
 // ---- fullscreen

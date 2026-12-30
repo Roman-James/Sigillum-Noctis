@@ -51,6 +51,8 @@ h1{margin:0;font-weight:400}
 #sluit{position:absolute;right:690px;top:664px;min-height:48px;font-size:34px;letter-spacing:.04em}
 #pos{position:absolute;left:690px;top:672px;font-size:34px;color:#d5d3ca}
 #vraag{position:absolute;left:690px;bottom:670px;font-size:30px}
+#wachtrij{position:absolute;right:690px;bottom:670px;font-size:30px}
+#wachtend{margin:-20px 0 0;min-height:44px;font-size:34px}
 #poort,#beheer{position:absolute;inset:-600px;z-index:80;padding:600px}
 #poort>div{height:1080px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:70px}
 #poort h1{font-size:120px;white-space:nowrap}

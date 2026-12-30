@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Scherm</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23050505'/%3E%3Cpath d='M16 3v26M7 24L16 5l9 19M6 18h20' stroke='%23fff' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="stijl.css">
+<link rel="stylesheet" href="stijl.css?v=3">
 </head>
 <body class="scherm bg">
 <div id="toneel">
@@ -21,14 +21,14 @@
     <button id="vorige" class="pijl" aria-label="Vorige sigil"><svg viewBox="0 0 60 80" class="gl" fill="none" stroke="#f4f3ee" stroke-width="3" stroke-linecap="round"><path d="M44 6Q28 24 14 40Q30 55 45 74"/></svg></button>
     <button id="volgende" class="pijl" aria-label="Volgende sigil"><svg viewBox="0 0 60 80" class="gl" fill="none" stroke="#f4f3ee" stroke-width="3" stroke-linecap="round"><path d="M16 6Q32 24 46 40Q30 55 15 74"/></svg></button>
     <button id="sluit" class="t">Sluiten</button>
-    <div id="pos"></div><div id="vraag" class="t" role="status"></div>
+    <div id="pos"></div><div id="wachtrij" class="t" role="status"></div><div id="vraag" class="t" role="status"></div>
   </div>
   <div id="beheer" class="bg" role="dialog" aria-label="Beheer" hidden>
     <form class="rij" id="codeform"><label for="code">Geheime code</label><input id="code" type="password" autocomplete="off"><button type="button" class="knop" id="alles">Download alles</button><button type="button" class="knop" id="geluid"></button><button type="button" class="knop" id="test">Test geluid</button><button type="button" class="knop" id="terug">Terug naar het scherm</button><span id="melding" role="status"></span></form>
     <div id="lijst"></div>
   </div>
-  <div id="poort" class="bg"><div><h1 id="poortnaam" class="t"></h1><button class="knop t" id="open">Open de poort</button></div></div>
+  <div id="poort" class="bg"><div><h1 id="poortnaam" class="t"></h1><button class="knop t" id="open">Open de poort</button><p id="wachtend" class="t" role="status"></p></div></div>
 </div>
-<script src="config.js"></script><script src="winkel.js"></script><script src="beeld.js"></script><script src="geluid.js"></script><script src="lib/qrcode.js"></script><script src="scherm.js"></script>
+<script src="config.js?v=3"></script><script src="winkel.js?v=3"></script><script src="beeld.js?v=3"></script><script src="geluid.js?v=3"></script><script src="lib/qrcode.js?v=3"></script><script src="scherm.js?v=3"></script>
 </body>
 </html>

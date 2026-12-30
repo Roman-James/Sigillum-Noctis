@@ -84,3 +84,4 @@ $('trek').onclick = async () => {
   catch { $('dank').textContent = 'Weghalen lukte niet, probeer het nog eens.'; }
 };
 tekenAlles();
+if (!Winkel.echt) $('beginfout').textContent = 'Proefstand: sigils komen nog niet op het scherm.';
