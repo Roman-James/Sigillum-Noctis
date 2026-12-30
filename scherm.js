@@ -67,7 +67,7 @@ async function haal() {
   for (let i = 0; i < nieuw.length; i += 6) {
     const deel = await Promise.all(nieuw.slice(i, i + 6).map(async (s) => {
       const beeld = await Winkel.beeld(s.id); if (!beeld) return null;
-      try { const im = await Beeld.laad(beeld); if (im.decode) await im.decode().catch(() => {}); } catch { weg.add(s.id); return null; }
+      try { const im = await Beeld.laad(beeld); if (im.decode) await Promise.race([im.decode().catch(() => {}), wacht(1500)]); } catch { weg.add(s.id); return null; }
       return { ...s, beeld };
     }));
     for (const s of deel) if (s) { kent.add(s.id); if (eerste) { alles.push(s); maakEl(s); } else rij.push(s); }
@@ -177,6 +177,6 @@ addEventListener('keydown', (e) => {
 const wakker = () => { if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').catch(() => {}); };
 $('open').onclick = async () => {
   begonnen = true; $('poort').hidden = true; Geluid.start().catch(() => {}); wakker(); document.addEventListener('visibilitychange', wakker);
-  document.documentElement.requestFullscreen?.().catch(() => {});
+  try { document.documentElement.requestFullscreen?.()?.catch(() => {}); } catch {}
 };
 $('open').focus();
