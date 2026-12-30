@@ -134,7 +134,7 @@ function lijst() {
   const kop = document.createElement('p'); kop.textContent = !alles.length ? 'Nog geen sigils.' : magWeg() ? '' : 'Weghalen kan op de laptop die via je eigen link is geopend.'; kop.hidden = !kop.textContent;
   $('lijst').replaceChildren(kop, ...[...alles].reverse().map((s) => {
     const d = document.createElement('div'), im = new Image(); im.src = s.beeld; im.alt = ''; d.append(im, naamVan(s)); if (!magWeg()) return d;
-    const b = document.createElement('button'); b.textContent = 'Haal weg'; b.setAttribute('aria-label', 'Haal de sigil van ' + naamVan(s) + ' weg'); b.onclick = () => wis(s, meldt); d.append(document.createElement('br'), b); return d;
+    const b = document.createElement('button'); b.textContent = 'Haal weg'; b.setAttribute('aria-label', 'Haal de sigil van ' + naamVan(s) + ' weg'); b.onclick = () => { if (b.dataset.zeker) return wis(s, meldt); b.dataset.zeker = 1; b.textContent = 'Zeker weten?'; setTimeout(() => { delete b.dataset.zeker; b.textContent = 'Haal weg'; }, 4000); }; d.append(document.createElement('br'), b); return d;
   }));
   $('m-alles').disabled = $('m-poster').disabled = !alles.length;
 }
