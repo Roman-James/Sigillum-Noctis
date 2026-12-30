@@ -88,6 +88,7 @@ function haalWeg(id) {
 }
 setInterval(() => {
   if (!bezig && open < 0 && bladen() > 1 && Date.now() - bladTijd > 14000) { blad = (blad + 1) % bladen(); bladTijd = Date.now(); schik(); }
+  if (!$('beheer').hidden && rij.length && Date.now() - laatsteDaad > 60000) beheer(false); // beheer vergeten te sluiten
   if (open >= 0 && Date.now() - laatsteDaad > (rij.length ? 15000 : 90000)) sluit(); // vergeten open te laten: dan weer ruimte voor nieuwe sigils
 }, 500);
 
@@ -116,7 +117,7 @@ function lijst() {
   }));
   $('alles').disabled = !alles.length; $('geluid').textContent = Geluid.aan ? 'Geluid staat aan' : 'Geluid staat uit';
 }
-function beheer(aan) { if (bezig) return; $('beheer').hidden = !aan; $('melding').textContent = ''; if (aan) lijst(); else document.activeElement.blur(); }
+function beheer(aan) { if (bezig) return; laatsteDaad = Date.now(); $('beheer').hidden = !aan; $('melding').textContent = ''; if (aan) lijst(); else document.activeElement.blur(); }
 $('geheim').onclick = () => beheer(true); $('terug').onclick = () => beheer(false);
 $('geluid').onclick = () => { Geluid.aan = !Geluid.aan; lijst(); };
 $('test').onclick = async () => { await Geluid.start(); Geluid.verschijn(Math.floor(Math.random() * 7)); };
@@ -158,6 +159,8 @@ $('alles').onclick = async () => {
   } catch (e) { console.error(e); $('melding').textContent = 'Downloaden lukte niet, probeer het nog eens'; }
   $('alles').disabled = false;
 };
+
+for (const s of ['pointerdown', 'wheel', 'keydown']) addEventListener(s, () => { if (!$('beheer').hidden) laatsteDaad = Date.now(); }, { capture: true, passive: true });
 
 // ---- toetsen
 addEventListener('keydown', (e) => {
