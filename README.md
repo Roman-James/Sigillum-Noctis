@@ -40,7 +40,7 @@ Een oude heksensite voor een oud-en-nieuwfeest.
 |---|---|
 | ![Eén sigil groot in beeld](docs/sigil.jpg) | ![Het menu met opties en alle sigils](docs/menu.jpg) |
 
-In het menu kun je ook alle sigils downloaden, een poster maken en sigils weghalen.
+In het menu kun je ook alle sigils downloaden, een poster maken en sigils weghalen. Dat kan op elke laptop die het scherm opent.
 
 <details>
 <summary><b>Zelf installeren</b></summary>
@@ -49,7 +49,7 @@ De site bestaat uit losse bestanden zonder bouwstap en draait op GitHub Pages. D
 
 1. Vervang in `database.sql` de tekst `KIES-EEN-CODE` door een eigen geheime code. Draai het bestand daarna in de SQL Editor van Supabase. Zet je code niet op GitHub.
 2. Vul in `config.js` de naam, de project-URL en de publishable key in. Zonder die gegevens werkt de site als proef op één apparaat.
-3. Open het scherm één keer als `scherm.html#jouw-code`. Die laptop onthoudt de code en mag sigils weghalen.
+3. Open het scherm één keer als `scherm.html#jouw-code`. Die laptop onthoudt de code en mag altijd sigils weghalen. Andere laptops mogen dat ook zolang de rij `elke-laptop` in de tabel `beheer` staat.
 
 | Bestand | Wat |
 |---|---|

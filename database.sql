@@ -20,6 +20,8 @@ revoke all on public.sigils, public.beheer from public, anon, authenticated;
 
 truncate public.beheer;
 insert into public.beheer (code) values ('KIES-EEN-CODE');
+-- Met deze rij kan iedereen die het scherm op een laptop opent sigils weghalen. Laat hem weg als je dat niet wilt.
+insert into public.beheer (code) values ('elke-laptop');
 
 create or replace function public.sigil_stuur(p_naam text, p_soort text, p_beeld text, p_sleutel uuid)
 returns bigint language plpgsql volatile security definer set search_path = '' as $$

@@ -112,10 +112,11 @@ function sluit() { open = -1; $('vol').hidden = true; dicht(); if (alles.length)
 $('vorige').onclick = () => stap(-1); $('volgende').onclick = () => stap(1); $('sluit').onclick = sluit;
 
 // ---- menu
-// Weghalen mag alleen op de laptop die één keer via de eigen link (scherm.html#...) is geopend. Die onthoudt het.
+// Weghalen kan op elke laptop die het scherm opent, met de open code 'elke-laptop' uit de tabel beheer.
+// Haal je die rij weg, dan kan het alleen nog op een laptop die via de eigen link (scherm.html#...) is geopend.
 let code = ''; try { code = localStorage.getItem('sigil-code') || ''; } catch {}
 if (location.hash.length > 5) { code = decodeURIComponent(location.hash.slice(1)); try { localStorage.setItem('sigil-code', code); } catch {} history.replaceState(null, '', location.pathname + location.search); }
-const magWeg = () => !Winkel.echt || !!code, KEUS = { geluid: true, volume: 100, bos: true, crt: true, qr: true };
+const LAPTOP = matchMedia('(any-pointer: fine)').matches, magWeg = () => !Winkel.echt || !!code || LAPTOP, KEUS = { geluid: true, volume: 100, bos: true, crt: true, qr: true };
 try { Object.assign(KEUS, JSON.parse(localStorage.getItem('sigil-keus-2') || '{}')); } catch {}
 function pasKeus() {
   Geluid.aan = KEUS.geluid; Geluid.volume = Math.pow(KEUS.volume / 100, 1.6); Achtergrond.aan = KEUS.bos; $('crt').hidden = !KEUS.crt; $('scan').hidden = !KEUS.qr; $('m-volume').value = KEUS.volume;
@@ -125,12 +126,12 @@ function pasKeus() {
 for (const [k, n] of [['geluid', 'm-geluid'], ['bos', 'm-bos'], ['crt', 'm-crt'], ['qr', 'm-qr']]) $(n).onclick = () => { KEUS[k] = !KEUS[k]; pasKeus(); };
 $('m-volume').oninput = () => { KEUS.volume = +$('m-volume').value; pasKeus(); };
 async function wis(s, meld) {
-  if (!magWeg()) return meld('Open het scherm eerst één keer via je eigen link, dan kan weghalen');
-  try { if (await Winkel.weg(s.id, code)) { haalWeg(s.id); meld(naamVan(s) + ' is weggehaald'); } else meld('Je eigen link klopt niet meer'); } catch { meld('Weghalen lukte niet, probeer het nog eens'); }
+  if (!magWeg()) return meld('Weghalen kan alleen op een laptop');
+  try { if (code && await Winkel.weg(s.id, code) || await Winkel.weg(s.id, 'elke-laptop')) { haalWeg(s.id); meld(naamVan(s) + ' is weggehaald'); } else meld('Weghalen staat uit op deze laptop'); } catch { meld('Weghalen lukte niet, probeer het nog eens'); }
 }
 const meldt = (t) => { $('melding').textContent = t; };
 function lijst() {
-  const kop = document.createElement('p'); kop.textContent = !alles.length ? 'Nog geen sigils.' : magWeg() ? '' : 'Weghalen kan op de laptop die via je eigen link is geopend.'; kop.hidden = !kop.textContent;
+  const kop = document.createElement('p'); kop.textContent = !alles.length ? 'Nog geen sigils.' : magWeg() ? '' : 'Weghalen kan op een laptop.'; kop.hidden = !kop.textContent;
   $('lijst').replaceChildren(kop, ...[...alles].reverse().map((s) => {
     const d = document.createElement('div'), im = new Image(); im.src = s.beeld; im.alt = ''; d.append(im, naamVan(s)); if (!magWeg()) return d;
     const b = document.createElement('button'); b.textContent = 'Haal weg'; b.setAttribute('aria-label', 'Haal de sigil van ' + naamVan(s) + ' weg'); b.onclick = () => { if (b.dataset.zeker) return wis(s, meldt); b.dataset.zeker = 1; b.textContent = 'Zeker weten?'; setTimeout(() => { delete b.dataset.zeker; b.textContent = 'Haal weg'; }, 4000); }; d.append(document.createElement('br'), b); return d;
